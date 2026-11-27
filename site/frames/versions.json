@@ -1,16 +1,16 @@
 {
   "cadcraft": "0.20.1",
-  "deckcraft": "0.18.1",
-  "designcraft": "0.20.1",
-  "effectcraft": "0.24.1",
+  "deckcraft": "0.19.1",
+  "designcraft": "0.21.1",
+  "effectcraft": "0.25.1",
   "figcraft": "0.18.1",
   "filmcraft": "0.20.1",
   "gridcraft": "0.19.1",
   "lightcraft": "0.21.1",
-  "pdfcraft": "0.21.1",
+  "pdfcraft": "0.22.0",
   "photocraft": "0.23.1",
-  "solidcraft": "0.45.0",
+  "solidcraft": "0.50.0",
   "soundcraft": "0.20.1",
   "vectorcraft": "0.24.1",
-  "wordcraft": "0.18.1"
+  "wordcraft": "0.19.1"
 }
