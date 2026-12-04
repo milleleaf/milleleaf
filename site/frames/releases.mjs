@@ -16,6 +16,7 @@ const owners = { solidcraft: 'tangency-labs' }
 const repo = (app) => `${owners[app] ?? 'storytold'}/${app}`
 // Releases known not to start here, kept off until a newer one comes out; each with its issue.
 const skip = {
+  gridcraft: { '0.20.0': 'storytold/gridcraft#5097: the grid publishes IME output on every frame (#2040), so eframe keeps its hidden text field focused and every tap opens the on-screen keyboard on phones and tablets' },
   photocraft: { '0.17.0': 'storytold/photocraft#10017: app/photocraft-web.js imports ./snippets/…/inline0.js, which the zip ships only at the top level' },
 }
 
