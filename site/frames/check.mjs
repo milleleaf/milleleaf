@@ -65,8 +65,8 @@ try {
   // Phones and tablets open the keyboard only for focus given during a tap.
   const touch = await browser.newContext({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true })
   await touch.addInitScript(() => {
-    window.__focusInTap = []
-    document.addEventListener('touchend', () => window.__focusInTap.push(document.activeElement.tagName.toLowerCase()), { capture: true, passive: true })
+    window.__taps = []
+    document.addEventListener('touchend', () => window.__taps.push({ focus: document.activeElement.tagName.toLowerCase(), time: performance.now() }), { capture: true, passive: true })
   })
   const tablet = await touch.newPage()
   await tablet.goto(`${origin}/apps/frame/gridcraft/`)
@@ -78,9 +78,27 @@ try {
   const active = () => tablet.evaluate(() => document.activeElement.tagName.toLowerCase())
   await tablet.touchscreen.tap(200, 107); await tablet.waitForTimeout(800)
   assert.equal(await active(), 'canvas', 'a single tap leaves the text field alone')
-  await tablet.touchscreen.tap(330, 502); await tablet.waitForTimeout(120); await tablet.touchscreen.tap(330, 502); await tablet.waitForTimeout(800)
-  assert.equal(await tablet.evaluate(() => window.__focusInTap.at(-1)), 'input', 'a double-tap on a cell focuses the text field during the tap')
-  assert.equal(await active(), 'input', 'the cell keeps the text field focused for typing')
+  // GridCraft and the keyboard script take two taps for a double-tap only if the page handles them within
+  // about 450 ms, and a slow frame on a busy runner can stretch the 120 ms here past that. So a double-tap
+  // that reached the page slowly may be tried again, on another row; one that reached it quickly may not.
+  let tap
+  for (const y of [502, 350, 400, 450, 550, 600, 300, 650]) {
+    await tablet.touchscreen.tap(330, y); await tablet.waitForTimeout(120); await tablet.touchscreen.tap(330, y); await tablet.waitForTimeout(800)
+    tap = await tablet.evaluate((y) => {
+      const [first, second] = window.__taps.slice(-2)
+      // The app moves the field to the cell when it starts editing.
+      const editing = Math.abs(parseFloat(document.querySelector('input[type=text]').style.top) - y) < 24
+      return { focus: [first.focus, second.focus], gap: Math.round(second.time - first.time), editing, active: document.activeElement.tagName.toLowerCase() }
+    }, y)
+    if (tap.gap < 400) assert.deepEqual(tap.focus, ['canvas', 'input'], `a double-tap on a cell focuses the text field during the second tap: ${JSON.stringify(tap)}`)
+    if (tap.gap < 250 || (tap.gap < 400 && tap.editing)) break
+    console.log(`gridcraft: the page got the two taps ${tap.gap} ms apart, trying again`)
+    await tablet.waitForTimeout(2000)
+    await tablet.keyboard.press('Escape')
+    await tablet.waitForFunction(() => document.activeElement.tagName === 'CANVAS', null, { timeout: 30_000 })
+  }
+  assert(tap.gap < 400, `the page got a double-tap quickly enough to check: ${JSON.stringify(tap)}`)
+  assert(tap.editing && tap.active === 'input', `the cell starts editing and keeps the text field focused for typing: ${JSON.stringify(tap)}`)
   console.log('PASS gridcraft: a double-tap opens the phone keyboard; a single tap does not')
   await touch.close()
 } finally {
